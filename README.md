@@ -8,6 +8,8 @@ You dodge while he slams the ground and drops icicles on you. In between, you di
 
 I made it for CLAY Hackathon III, in the mini-game track. It runs in the browser, it's free, and you don't need a wallet to play.
 
+**[Play it now at talk-to-the-yeti.vercel.app](https://talk-to-the-yeti.vercel.app)** (sound on, and Chrome if you want to use your voice)
+
 [A round, start to finish](#a-round-start-to-finish) | [Controls](#controls) | [How it's built](#how-its-built) | [Who decides if you win](#who-decides-if-you-win) | [The Sui contract](#the-sui-contract) | [Cheating him](#trying-to-cheat-him) | [Run it](#run-it) | [Known limits](#known-limits)
 
 ## A round, start to finish
@@ -56,25 +58,19 @@ If your system asks for reduced motion, the camera shake goes away. What he says
 ## How it's built
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph Browser
-        W["The valley<br/>three.js"]
-        H["Speech bubble, buttons, endings<br/>React"]
-        E["Your voice to text<br/>built into the browser"]
+        E["Your voice, turned into text"] --> H["Speech bubble, buttons, endings (React)"]
+        H <--> W["The valley (three.js)"]
+        H --> O["Lofi out loud"]
     end
+    H <-->|"your words, and what you're holding"| R
     subgraph Server["Next.js server"]
-        R["Round routes"]
-        J["Scoring rules"]
-        T["Sealed ticket"]
+        R["Round routes"] --> J["Scoring rules"]
+        R --> T["Sealed ticket"]
     end
-    H <--> W
-    E --> H
-    H <-->|"your words, what you hold"| R
-    R <-->|"the conversation"| L["Claude Haiku 5.5<br/>plays Lofi"]
-    R --> J
-    R --> T
-    R <-->|"open and settle"| C["Chest contract<br/>Sui testnet"]
-    H --> S["Lofi out loud<br/>built into the browser"]
+    R <-->|"the conversation"| L["Claude Haiku 5.5, playing Lofi"]
+    R <-->|"open and settle"| C["Chest contract on Sui testnet"]
 ```
 
 | Folder | What's in it |
