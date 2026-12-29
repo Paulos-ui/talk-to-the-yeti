@@ -1,0 +1,6 @@
+[package]
+name = "talk_to_the_yeti"
+edition = "2024"
+
+[addresses]
+talk_to_the_yeti = "0x0"
