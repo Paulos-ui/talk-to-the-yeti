@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { ROUND_LIFETIME_MS, returnTicket, seal, secretText, sha256, spendTicket, TicketError, transcriptOf, unseal, type RoundState } from "@/lib/round/seal";
-import { NEW_SCORE } from "@/lib/yeti/rules";
+import { newScore } from "@/lib/yeti/rules";
 
 const state: RoundState = {
-  roundId: "ab".repeat(16), weakSpotId: "soup", salt: "s".repeat(32), openedAt: 1_000_000, score: NEW_SCORE,
+  roundId: "ab".repeat(16), weakSpotId: "soup", salt: "s".repeat(32), openedAt: 1_000_000, score: newScore(),
   history: [{ player: "Hello", yeti: "No." }], onChain: false,
 };
 

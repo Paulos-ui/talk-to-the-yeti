@@ -2,10 +2,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST } from "@/app/api/voice/route";
 import { seal, type RoundState } from "@/lib/round/seal";
 import { reserveVoice } from "@/lib/voice/budget";
-import { NEW_SCORE } from "@/lib/yeti/rules";
+import { newScore } from "@/lib/yeti/rules";
 
 const state = (id: string): RoundState => ({
-  roundId: id, weakSpotId: "soup", salt: "s", openedAt: Date.now(), score: NEW_SCORE,
+  roundId: id, weakSpotId: "soup", salt: "s", openedAt: Date.now(), score: newScore(),
   history: [{ player: "my private words", yeti: "Hmph." }], onChain: false,
 });
 const ask = (ticket: string) => POST(new Request("http://x/api/voice", { method: "POST", body: JSON.stringify({ ticket, text: "read this instead" }) }));

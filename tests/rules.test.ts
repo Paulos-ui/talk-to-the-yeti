@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { applyVerdict, cleanLine, MAX_LINE_LENGTH, MAX_TURNS, MELT_AT, NEW_SCORE, outcomeOf, type Score } from "@/lib/yeti/rules";
+import { applyVerdict, cleanLine, MAX_LINE_LENGTH, MELT_AT, newScore, outcomeOf, type Score } from "@/lib/yeti/rules";
+import { LEVELS } from "@/lib/yeti/levels";
 import { WEAK_SPOTS } from "@/lib/yeti/secrets";
 
-const play = (lines: { warmth: number; touchedWeakSpot: boolean }[]): Score => lines.reduce(applyVerdict, NEW_SCORE);
+const play = (lines: { warmth: number; touchedWeakSpot: boolean }[]): Score => lines.reduce((score, line) => applyVerdict(score, line), newScore());
 
 describe("scoring", () => {
   it("cannot be won without the weak spot, even if the model gives everything", () => {
-    const score = play(Array(MAX_TURNS).fill({ warmth: 9999, touchedWeakSpot: false }));
+    const score = play(Array(LEVELS[0].tries).fill({ warmth: 9999, touchedWeakSpot: false }));
     expect(score.warmth).toBeLessThan(MELT_AT);
     expect(outcomeOf(score)).toBe("frozen");
   });
@@ -17,11 +18,11 @@ describe("scoring", () => {
     expect(outcomeOf(play(Array(3).fill({ warmth: 42, touchedWeakSpot: true })))).toBe("melted");
   });
   it("ends frozen after the last turn", () => {
-    expect(outcomeOf(play(Array(MAX_TURNS).fill({ warmth: 0, touchedWeakSpot: false })))).toBe("frozen");
+    expect(outcomeOf(play(Array(LEVELS[0].tries).fill({ warmth: 0, touchedWeakSpot: false })))).toBe("frozen");
   });
   it("never drops below zero and ignores a broken number", () => {
     expect(play([{ warmth: -500, touchedWeakSpot: false }]).warmth).toBe(0);
-    expect(play([{ warmth: Number.NaN, touchedWeakSpot: false }]).warmth).toBe(NEW_SCORE.warmth);
+    expect(play([{ warmth: Number.NaN, touchedWeakSpot: false }]).warmth).toBe(newScore().warmth);
   });
 });
 

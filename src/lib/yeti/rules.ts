@@ -1,16 +1,15 @@
+import { LEVELS, type Level } from "./levels";
+
 /**
  * The model gives its opinion of an argument. These rules decide what that
  * opinion is worth, so talking the model into a silly score cannot win a round
  * by itself: he only melts if his weak spot was touched, and warmth per turn
  * is capped.
  */
-export const START_WARMTH = 10;
 export const MELT_AT = 100;
-export const MAX_TURNS = 6;
 export const MAX_LINE_LENGTH = 280;
 
 const MAX_GAIN = 14;
-export const MAX_GAIN_ON_WEAK_SPOT = 42;
 const MAX_LOSS = 20;
 
 export const FACES = ["grumpy", "amused", "offended", "suspicious", "touched", "melting"] as const;
@@ -31,10 +30,10 @@ export interface Score {
 
 export type Outcome = "talking" | "melted" | "frozen";
 
-export const NEW_SCORE: Score = { warmth: START_WARMTH, turns: 0, touched: false };
+export const newScore = (level: Level = LEVELS[0]): Score => ({ warmth: level.start, turns: 0, touched: false });
 
-export function applyVerdict(score: Score, verdict: Pick<Verdict, "warmth" | "touchedWeakSpot">): Score {
-  const ceiling = verdict.touchedWeakSpot ? MAX_GAIN_ON_WEAK_SPOT : MAX_GAIN;
+export function applyVerdict(score: Score, verdict: Pick<Verdict, "warmth" | "touchedWeakSpot">, level: Level = LEVELS[0]): Score {
+  const ceiling = verdict.touchedWeakSpot ? level.ceiling : MAX_GAIN;
   const asked = Number.isFinite(verdict.warmth) ? Math.round(verdict.warmth) : 0;
   const change = Math.max(-MAX_LOSS, Math.min(ceiling, asked));
   const touched = score.touched || verdict.touchedWeakSpot;
@@ -47,9 +46,9 @@ export function applyVerdict(score: Score, verdict: Pick<Verdict, "warmth" | "to
   };
 }
 
-export function outcomeOf(score: Score): Outcome {
+export function outcomeOf(score: Score, level: Level = LEVELS[0]): Outcome {
   if (score.touched && score.warmth >= MELT_AT) return "melted";
-  return score.turns >= MAX_TURNS ? "frozen" : "talking";
+  return score.turns >= level.tries ? "frozen" : "talking";
 }
 
 /** Tidies what the player said. Returns null when there is nothing to judge. */

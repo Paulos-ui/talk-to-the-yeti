@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { KEEPSAKES, type KeepsakeId } from "@/lib/yeti/keepsakes";
+import { LEVELS, type Level } from "@/lib/yeti/levels";
 import type { Face } from "@/lib/yeti/rules";
 import { sounds } from "@/lib/sound/sound";
 import { Cub } from "./cub";
@@ -9,7 +10,7 @@ import { makeKeepsake } from "./keepsakes";
 import { Lofi } from "./lofi";
 import { Scenery } from "./scenery";
 import { disposeTree, drawn, join, paintMaterial, part } from "./toon";
-import { GRAVITY, HIT_COSTS_SECONDS, inEarshot, JUMP_SPEED, keepInArena, pushOut, ROUND_SECONDS, RUN_SPEED, scatter, waveHits } from "./valley";
+import { GRAVITY, HIT_COSTS_SECONDS, inEarshot, JUMP_SPEED, keepInArena, pushOut, RUN_SPEED, scatter, waveHits } from "./valley";
 
 export interface GameEvents {
   hold(id: KeepsakeId | null): void;
@@ -62,8 +63,9 @@ export class GameEngine {
   private safe = 0;
   private stepped = 0;
   private near = false;
-  private left = ROUND_SECONDS;
-  private shownSeconds = ROUND_SECONDS;
+  private level: Level = LEVELS[0];
+  private left = this.level.seconds;
+  private shownSeconds = this.left;
   private shake = 0;
   private wind = 0;
   private attack: { kind: Attack; age: number; side: 0 | 1; struck: boolean } | null = null;
@@ -135,14 +137,15 @@ export class GameEngine {
 
   // What the game tells the world.
 
-  reset(mode: Scene) {
+  reset(mode: Scene, level: Level = LEVELS[0]) {
     this.mode = mode;
+    this.level = level;
     if (mode === "title") this.at.set(7, 0, 14);
     else this.at.set(START.x, 0, START.z);
     this.v.set(0, 0, 0);
     this.facing = Math.PI;
     this.tumble = this.safe = this.wind = this.shake = this.endAge = 0;
-    this.left = this.shownSeconds = ROUND_SECONDS;
+    this.left = this.shownSeconds = level.seconds;
     this.attack = null;
     this.rest = 9;
     this.anger = 1;
@@ -168,7 +171,7 @@ export class GameEngine {
     });
     this.on.hold(null);
     this.on.earshot(false);
-    this.on.clock(ROUND_SECONDS);
+    this.on.clock(level.seconds);
   }
 
   setFace(face: Face) {
@@ -325,7 +328,7 @@ export class GameEngine {
       k.object.position.set(k.at.x, k.frozen ? 1.15 : 1.25 + Math.sin(this.time * 2.6 + k.at.x) * 0.2, k.at.z);
       if (!k.frozen) k.object.rotation.y += dt * 1.4;
     }
-    this.scenery.dusk = 1 - this.left / ROUND_SECONDS;
+    this.scenery.dusk = 1 - this.left / this.level.seconds;
     this.placeCamera(dt);
     this.scenery.update(dt, this.at, this.camera.position, this.wind);
   }
@@ -451,7 +454,7 @@ export class GameEngine {
     }
     if (!this.attack) {
       if (this.slow || !this.clockRunning) return;
-      this.rest -= dt * this.anger;
+      this.rest -= dt * this.anger * this.level.pace;
       if (this.rest > 0) return;
       const kinds = (["slam", "blow", "icicles"] as Attack[]).filter((k) => k !== this.lastKind);
       const kind = kinds[Math.floor(Math.random() * kinds.length)]!;
@@ -459,7 +462,7 @@ export class GameEngine {
       this.attack = { kind, age: 0, side: this.at.x > 0 ? 1 : 0, struck: false };
       this.on.attack(kind);
       if (kind === "icicles") {
-        for (let i = 0; i < 6; i++) {
+        for (let i = 0; i < this.level.icicles; i++) {
           const lead = i === 0 ? 0.5 : 0;
           const spot = keepInArena({
             x: this.at.x + this.v.x * lead + (i ? (Math.random() - 0.5) * 17 : 0),
@@ -500,7 +503,7 @@ export class GameEngine {
         sounds.gust();
       }
       over = a.age > 3.2;
-    } else over = a.age > 2.7;
+    } else over = a.age > 1.6 + this.level.icicles * 0.19;
     if (over) {
       this.lofi.raise[a.side] = this.lofi.puff = this.wind = 0;
       this.attack = null;

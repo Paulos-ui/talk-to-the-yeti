@@ -6,13 +6,13 @@ A 3D boss fight you win by talking. Lofi the Yeti is as big as a mountain, froze
 
 You dodge while he slams the ground and drops icicles on you. In between, you dig something out of the snow that he might miss, carry it to where he can hear you, and tell him why you brought it. He listens, answers back, and thaws or freezes depending on what you said.
 
-I made it for CLAY Hackathon III, in the mini-game track. It runs in the browser, it's free, and you don't need a wallet to play.
+I made it for CLAY Hackathon III, in the mini-game track. It runs in the browser, it's free, and you don't need a wallet to play. If you connect one, it becomes your player profile: it keeps your streak and opens four harder levels.
 
 **[Play it now at talk-to-the-yeti.vercel.app](https://talk-to-the-yeti.vercel.app)** (sound on, and Chrome if you want to use your voice)
 
 **[Watch the demo, 3:41](https://youtu.be/3qleDL3QRoE)**
 
-[A round, start to finish](#a-round-start-to-finish) | [Controls](#controls) | [How it's built](#how-its-built) | [Who decides if you win](#who-decides-if-you-win) | [The Sui contract](#the-sui-contract) | [Cheating him](#trying-to-cheat-him) | [Run it](#run-it) | [Known limits](#known-limits)
+[A round, start to finish](#a-round-start-to-finish) | [Levels and streaks](#levels-and-streaks) | [Controls](#controls) | [How it's built](#how-its-built) | [Who decides if you win](#who-decides-if-you-win) | [The Sui contract](#the-sui-contract) | [Cheating him](#trying-to-cheat-him) | [Run it](#run-it) | [Known limits](#known-limits)
 
 ## A round, start to finish
 
@@ -30,13 +30,35 @@ He has three moves. A slam sends a ridge of snow across the valley, and you jump
 
 That reply is from a real round. The line before it was "Happy birthday, Lofi! I found your cake under the snow and I did not forget." It took the ice from 10% melted to 48%, and the blocks you can see missing came down around the player.
 
-**Then it goes one of two ways.** You have six tries and 150 seconds of daylight.
+**Then it goes one of two ways.** On the first level you have six tries and 150 seconds of daylight.
 
 | You get through to him | You don't |
 |---|---|
 | <img src="docs/melted.jpg" alt="The glacier has shattered. Lofi raises both hands and grins beside an open chest throwing out gold coins."> | <img src="docs/frozen.jpg" alt="Night, with green northern lights. The small yeti is stuck in its own block of ice and Lofi smirks."> |
 
 Both endings tell you what his soft spot was, and both let you keep a picture with your best line and his answer on it.
+
+## Levels and streaks
+
+The first level is the whole game and stays open to everyone. Connect a Sui wallet and your wins start to count towards the next ones.
+
+<img src="docs/levels.jpg" alt="The title screen with a wallet connected. The profile card shows a streak of 2 days and 4 wins. Levels 1 to 3 are open, and 4 and 5 are locked." width="100%">
+
+| Level | Opens at | Daylight | Tries | He starts at | Most one line can melt | Rest between attacks |
+|---|---|---|---|---|---|---|
+| 1. Fresh Snow | Open to all | 150 s | 6 | 10% | 42% | Normal |
+| 2. Cold Snap | 1 win | 140 s | 6 | 5% | 40% | 1.2x shorter |
+| 3. Blizzard | 3 wins | 130 s | 5 | 0% | 38% | 1.4x shorter |
+| 4. Avalanche | 6 wins | 120 s | 5 | 0% | 36% | 1.7x shorter |
+| 5. Deep Freeze | 10 wins | 105 s | 4 | 0% | 35% | 2x shorter |
+
+He also drops more icicles at a time, from six on the first level to ten on the last. Every level can still be won in three great lines. The higher ones leave less room for bad ones. The prize is the same on all of them.
+
+**Your streak** is the number of days in a row you've melted him. It stays alive through the day after your last win and ends at midnight UTC if you don't win again. Your profile also shows your best streak, your total wins and what opens next.
+
+**There is no account and no database.** Every win already pays an address on Sui, so your profile is worked out from the chest's payouts each time you connect. You can use it from any device, and anyone can recount it. Connecting only shares your address. The game never asks your wallet for a signature or a payment, and the code that talks to wallets ([`wallet.ts`](src/lib/player/wallet.ts)) has no way to.
+
+After a win you can send the prize to the connected wallet with one button, or paste any other address.
 
 ## Controls
 
@@ -79,10 +101,11 @@ flowchart TB
 |---|---|
 | [`src/game`](src/game) | The world. `engine.ts` runs it, `lofi.ts` is his body and face, `ice.ts` the glacier, `valley.ts` the rules as plain numbers with no drawing in them |
 | [`src/components`](src/components) | Everything drawn on top of the world: his speech bubble, the timer, the thumb stick |
-| [`src/lib/yeti`](src/lib/yeti) | Who Lofi is, his soft spots, and how a line is scored |
+| [`src/lib/yeti`](src/lib/yeti) | Who Lofi is, his soft spots, the five levels, and how a line is scored |
+| [`src/lib/player`](src/lib/player) | Finding Sui wallets in the browser, and working out a streak |
 | [`src/lib/round`](src/lib/round) | The sealed ticket, and limits on how often one visitor can call |
 | [`src/lib/sound`](src/lib/sound) | Sound effects and the lo-fi beat, both generated as they play |
-| [`src/app/api`](src/app/api) | Four routes: open a round, say a line, end a round, speak his reply |
+| [`src/app/api`](src/app/api) | Five routes: open a round, say a line, end a round, speak his reply, read a player's wins |
 | [`move`](move) | The chest contract and its tests |
 
 **There are no model, texture or sound files in this repository.** Lofi, his fur, the mountains, the cake and the music all come out of code. His fur is about a thousand separate locks, each with its own ink outline. His mouth is a strip of 21 columns that bends into any expression and opens as he talks. The one asset the game loads is its typeface.
@@ -96,7 +119,7 @@ The reasons behind the bigger choices are in [DECISIONS.md](DECISIONS.md).
 Two parties, on purpose. Claude reads your line in character, writes Lofi's answer and says how much it moved him. Then ordinary code decides what that opinion is worth. This is the heart of it, trimmed, from [`rules.ts`](src/lib/yeti/rules.ts):
 
 ```ts
-const ceiling = verdict.touchedWeakSpot ? MAX_GAIN_ON_WEAK_SPOT : MAX_GAIN; // 42 or 14
+const ceiling = verdict.touchedWeakSpot ? level.ceiling : MAX_GAIN; // 42 on the first level, or 14
 const change = Math.max(-MAX_LOSS, Math.min(ceiling, asked));               // never below -20
 const touched = score.touched || verdict.touchedWeakSpot;
 // Without the weak spot he can get close, but never all the way.
@@ -135,7 +158,7 @@ sequenceDiagram
     P->>S: Wake him up
     S->>C: open_round, with the SHA-256 of his soft spot
     S-->>P: His first line
-    P->>S: Up to six lines
+    P->>S: Up to six lines, fewer on higher levels
     S-->>P: His replies
     alt You melt him
         S->>C: settle_melted: reveal the soft spot, pay your address
@@ -154,7 +177,7 @@ A contract can't tell whether you were charming, so **my server decides who wins
 
 Whoever holds the admin key can change the prize and the daily limit, and can take the money out.
 
-You're only asked for a Sui address after you've won. The server pays the gas. The network is written into the code as testnet, so no setting can point this at real money.
+Playing the first level never asks for a wallet or an address until you've won. The server pays the gas. The network is written into the code as testnet, so no setting can point this at real money.
 
 ### Check it yourself
 
@@ -224,13 +247,16 @@ npm run check
 cd move && sui move test --build-env testnet
 ```
 
-There are 32 unit tests and 15 contract tests. The unit tests cover the scoring caps, edited and reused tickets, the valley's rules (including that every buried object can be reached), how his voice is chosen and the picture's text. The contract tests cover swapped secrets, double payouts, late wins, the daily limit and an empty chest.
+There are 47 unit tests and 15 contract tests. The unit tests cover the scoring caps, edited and reused tickets, the levels (including that each can be won in three lines and never without his soft spot), streaks, which payouts count, the valley's rules (including that every buried object can be reached), how his voice is chosen and the picture's text. The contract tests cover swapped secrets, double payouts, late wins, the daily limit and an empty chest.
 
 ## Known limits
 
 - Used tickets are remembered in memory. If the game runs on several servers at once, someone could replay an older ticket from the same round. The contract still pays each round only once.
-- The sundown timer runs in the browser, so a determined player can stop it. The six tries are counted on the server.
+- The sundown timer runs in the browser, so a determined player can stop it. The tries are counted on the server.
+- The server doesn't ask you to prove that a connected address is yours, so someone could open the harder levels with another player's address. They'd gain a harder game. The prize goes to whatever address they give after winning.
+- Wins only count if the chest paid them, so practice rounds and wins past the daily limit don't add to a streak. A new win can take a few seconds to show up in Sui's records.
 - The hints and soft spots are in this public repository. Reading it spoils the puzzle, though you still have to say something that moves him.
+- Wallets are found through the browser, so on a phone you connect by opening the game inside your wallet's own browser. Playing level 1 and pasting an address work anywhere.
 - Lofi's voice is whatever your device has, so he sounds different on Windows and on a phone. If there's no voice at all, he moves his mouth and you read his lines.
 - Speech recognition is whatever your browser provides. Chrome sends the audio to Google for it. In a browser without it, you type.
 - Your words go to Anthropic so Lofi can answer. The How it works page asks you not to tell him anything private.

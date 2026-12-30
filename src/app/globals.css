@@ -40,7 +40,7 @@ h1, h2 { margin: 0; line-height: 0.92; font-weight: 800; letter-spacing: -0.02em
 .world > :not(canvas) { position: absolute; z-index: 1; }
 
 /* Drawn lettering: white with an ink edge, readable over snow or sky. */
-.title h1, .title > p:not(.trouble), .warn, .sun, .aim, .your-words, .melt-name, .keys, .practice {
+.title h1, .title > p:not(.trouble), .warn, .sun, .level-name, .climb + p, .aim, .your-words, .melt-name, .keys, .practice {
   color: #fff;
   paint-order: stroke;
   -webkit-text-stroke: 6px var(--ink);
@@ -71,8 +71,33 @@ h1, h2 { margin: 0; line-height: 0.92; font-weight: 800; letter-spacing: -0.02em
 /* Title */
 .title { left: clamp(1.25rem, 5vw, 5rem); top: 50%; width: min(33rem, calc(100vw - 2.5rem)); transform: translateY(-50%); display: grid; gap: 1.15rem; justify-items: start; }
 .title h1 { font-size: clamp(3.6rem, 9.2vw, 7.4rem); -webkit-text-stroke-width: 14px; }
+.levels { margin: 0; padding: 0; border: 0; }
+.levels p { margin-top: 0.5rem; font-weight: 700; }
+.climb { position: relative; display: flex; gap: 0.7rem; width: fit-content; }
+.climb::before { content: ""; position: absolute; left: 1.2rem; right: 1.2rem; top: 50%; height: 4px; margin-top: -2px; background: var(--ink); }
+.climb label { position: relative; cursor: pointer; }
+.climb label[data-locked] { cursor: default; }
+.climb input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: inherit; }
+.climb span[aria-hidden] { display: grid; place-items: center; width: 46px; height: 46px; font-size: 1.2rem; font-weight: 800; background: var(--snow); border: 4px solid var(--ink); border-radius: 16px 20px 14px 22px / 20px 14px 22px 16px; }
+.climb input:checked + span { background: var(--sunny); box-shadow: 0 4px 0 var(--ink); transform: translateY(-3px); }
+.climb input:focus-visible + span { outline: 3px solid #fff; outline-offset: 3px; }
+.climb [data-locked] span[aria-hidden] { background: #b9c6e4; }
+.climb svg { fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linejoin: round; }
 .title > p:not(.trouble) { font-weight: 700; }
 .title > h1 + p { font-size: clamp(1.1rem, 1.7vw, 1.35rem); line-height: 1.35; }
+
+/* You, as a wallet */
+.player { top: max(0.9rem, env(safe-area-inset-top)); right: 8.2rem; z-index: 3 !important; }
+.player > .plain { min-height: 44px; font-size: 0.9375rem; white-space: nowrap; }
+.card { position: absolute; right: -7.3rem; top: calc(100% + 0.6rem); width: min(21rem, calc(100vw - 1.8rem)); display: grid; gap: 0.75rem; justify-items: start; padding: 1rem 1.15rem 1.15rem; background: var(--snow); border: 4px solid var(--ink); border-radius: 24px 30px 20px 32px / 30px 20px 32px 24px; }
+.card h2 { font-size: 1.5rem; }
+.card dl { display: flex; gap: 1.5rem; margin: 0; }
+.card dt { font-size: 0.9375rem; }
+.card dd { margin: 0; font-size: 1.35rem; font-weight: 800; line-height: 1.1; }
+.wallets { display: grid; gap: 0.5rem; }
+.wallets .plain { display: flex; align-items: center; gap: 0.5rem; }
+.again { padding: 0; font-weight: 800; text-decoration: underline; background: none; border: 0; cursor: pointer; }
+.level-name { font-weight: 800; line-height: 1.2; }
 
 /* While you play */
 .mute { top: max(0.9rem, env(safe-area-inset-top)); right: 0.9rem; min-height: 44px; padding: 0.25rem 0.9rem; font-size: 0.9375rem; font-weight: 700; background: var(--snow); border: 3px solid var(--ink); border-radius: 14px 18px 12px 20px / 18px 12px 20px 14px; cursor: pointer; }
@@ -151,6 +176,9 @@ kbd { margin-right: 0.3rem; padding: 0.05rem 0.45rem; font: inherit; color: var(
 }
 @media (max-width: 700px) {
   .title { top: auto; bottom: max(1.5rem, env(safe-area-inset-bottom)); transform: none; gap: 0.9rem; }
+  .title h1 { font-size: 3.1rem; }
+  .title > h1 + p, .levels p { font-size: 1rem; }
+  .title .small { font-size: 0.875rem; }
   .speak-area, .speak-area[data-typing] { left: 1rem; right: 1rem; width: auto; transform: none; justify-items: center; text-align: center; }
   .his-words { top: 45dvh; left: 0.75rem; right: 0.75rem; width: fit-content; max-width: none; margin-inline: auto; font-size: 1.1rem; }
   .his-words::after { left: 50%; top: -15px; border-width: 4px 0 0 4px; }
@@ -168,7 +196,8 @@ kbd { margin-right: 0.3rem; padding: 0.05rem 0.45rem; font: inherit; color: var(
 @media (max-height: 480px) {
   .title { gap: 0.5rem; }
   .title h1 { font-size: 3rem; }
-  .title .small, .aim, .practice { display: none; }
+  .title .small, .levels p, .aim, .practice { display: none; }
+  .climb span[aria-hidden] { width: 38px; height: 38px; }
   .stick, .jump { bottom: var(--edge); }
   .his-words { top: 3.6rem; font-size: 1rem; }
   .aim, .wide-only { display: none; }

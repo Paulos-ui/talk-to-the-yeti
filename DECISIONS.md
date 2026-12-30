@@ -8,7 +8,9 @@
 
 **Testnet is hard-coded.** The network isn't an environment variable, so a wrong setting can't move real SUI.
 
-**No wallet to play.** An address is only asked for after a win.
+**No wallet to play.** Level 1 never asks for one, and an address is only needed after a win.
+
+**A wallet is a profile, not a gate.** Connecting one keeps a streak and opens four harder levels. Wins are read back from the chest's own payouts, so there is still no database. The contract didn't change. Only the address is requested: no signature, because all a borrowed address gets you is a harder game.
 
 **A world, not a chat box.** The first version was a drawn face and a text field, and it played like typing. Rival entries are full 3D games. Now you run around a 3D valley and Lofi is mountain-sized, frozen in the glacier above it.
 

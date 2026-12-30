@@ -11,6 +11,8 @@ export interface RoundState {
   weakSpotId: string;
   salt: string;
   openedAt: number;
+  /** Which climb this is. Missing means the first. */
+  level?: number;
   score: Score;
   history: Exchange[];
   /** True once Sui has accepted the hash of the weak spot. */
@@ -58,8 +60,8 @@ export function sha256(text: string): Buffer {
   return createHash("sha256").update(text, "utf8").digest();
 }
 
-export function transcriptOf(state: Pick<RoundState, "roundId" | "history">): string {
-  return JSON.stringify({ round: state.roundId, talk: state.history.map((t) => (t.holding ? [t.player, t.yeti, t.holding] : [t.player, t.yeti])) });
+export function transcriptOf(state: Pick<RoundState, "roundId" | "history" | "level">): string {
+  return JSON.stringify({ round: state.roundId, ...(state.level && { level: state.level }), talk: state.history.map((t) => (t.holding ? [t.player, t.yeti, t.holding] : [t.player, t.yeti])) });
 }
 
 /**

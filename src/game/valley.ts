@@ -3,7 +3,6 @@ export const ARENA = { x: 0, z: 5, radius: 30 } as const;
 export const LOFI_Z = -44;
 /** Where his ears are, projected on the ground. */
 export const EARS = { x: 0, z: -36, reach: 27 } as const;
-export const ROUND_SECONDS = 150;
 export const HIT_COSTS_SECONDS = 6;
 export const GRAVITY = 34;
 export const RUN_SPEED = 13;

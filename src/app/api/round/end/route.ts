@@ -2,6 +2,7 @@ import { isValidSuiAddress, normalizeSuiAddress } from "@mysten/sui/utils";
 import { problem, type EndedRound } from "@/lib/round/reply";
 import { returnTicket, secretText, sha256, spendTicket, TicketError, transcriptOf, unseal, type RoundState } from "@/lib/round/seal";
 import { settleFrozen, settleMelted } from "@/lib/sui/chest";
+import { levelOf } from "@/lib/yeti/levels";
 import { outcomeOf } from "@/lib/yeti/rules";
 import { weakSpotById } from "@/lib/yeti/secrets";
 
@@ -17,7 +18,7 @@ export async function POST(request: Request) {
   }
 
   // Running out of time counts as staying frozen.
-  const melted = outcomeOf(state.score) === "melted";
+  const melted = outcomeOf(state.score, levelOf(state.level)) === "melted";
   const winner = typeof body?.winner === "string" ? body.winner.trim() : "";
   if (melted && state.onChain && !isValidSuiAddress(winner)) {
     return problem("That isn't a Sui address. It should start with 0x and have 64 characters after it.", 400);

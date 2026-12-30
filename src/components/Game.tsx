@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Attack, GameEngine } from "@/game/engine";
-import { ROUND_SECONDS } from "@/game/valley";
+import { profileOf } from "@/lib/player/profile";
+import { usePlayer } from "@/lib/player/usePlayer";
 import type { EndedRound, OpenedRound, Problem, SaidLine } from "@/lib/round/reply";
 import { drawCard, shareCard } from "@/lib/share/card";
 import { playMusic } from "@/lib/sound/music";
@@ -10,7 +11,10 @@ import { isMuted, mime, setMuted, sounds, speak, wakeSound } from "@/lib/sound/s
 import { sayAloud, warmVoices } from "@/lib/voice/aloud";
 import { canListen, listen } from "@/lib/voice/ears";
 import { KEEPSAKES, type KeepsakeId } from "@/lib/yeti/keepsakes";
-import { MAX_LINE_LENGTH, MAX_TURNS, START_WARMTH } from "@/lib/yeti/rules";
+import { isOpen, LEVELS, type Level } from "@/lib/yeti/levels";
+import { MAX_LINE_LENGTH } from "@/lib/yeti/rules";
+import { LevelPicker } from "./LevelPicker";
+import { PlayerCard, shortAddress, WalletChoices } from "./PlayerCard";
 import { Stick } from "./Stick";
 
 type Phase = "title" | "opening" | "yourTurn" | "hisTurn" | "melted" | "frozen";
@@ -50,9 +54,9 @@ export function Game() {
   const [ticket, setTicket] = useState("");
   const [practice, setPractice] = useState(false);
   const [words, setWords] = useState("");
-  const [warmth, setWarmth] = useState(START_WARMTH);
+  const [warmth, setWarmth] = useState(LEVELS[0].start);
   const [turns, setTurns] = useState(0);
-  const [seconds, setSeconds] = useState(ROUND_SECONDS);
+  const [seconds, setSeconds] = useState(LEVELS[0].seconds);
   const [holding, setHolding] = useState<KeepsakeId | null>(null);
   const [near, setNear] = useState(false);
   const [attack, setAttack] = useState<Attack | null>(null);
@@ -69,6 +73,15 @@ export function Game() {
   const [hearing, setHearing] = useState(false);
   const [hasMic, setHasMic] = useState(false);
   const [quiet, setQuiet] = useState(false);
+  const [chosen, setChosen] = useState<Level>(LEVELS[0]);
+  /** The level of the round on screen. */
+  const [level, setLevel] = useState<Level>(LEVELS[0]);
+
+  const player = usePlayer();
+  const wins = player.wins?.length ?? 0;
+  const pick = isOpen(chosen, wins) ? chosen : LEVELS[0];
+  const profile = player.wins && profileOf(player.wins, Date.now());
+  const harder = LEVELS.find((l) => l.id === level.id + 1 && isOpen(l, wins));
 
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<GameEngine | null>(null);
@@ -108,9 +121,12 @@ export function Game() {
     setBusy(true);
     setTrouble("");
     try {
-      setEnded(await post<EndedRound>("/api/round/end", { ticket: finalTicket, winner }));
+      const result = await post<EndedRound>("/api/round/end", { ticket: finalTicket, winner });
+      setEnded(result);
+      return result;
     } catch (error) {
       setTrouble((error as Error).message);
+      return null;
     } finally {
       setBusy(false);
     }
@@ -130,7 +146,7 @@ export function Game() {
     void reveal(ticket);
   };
 
-  const start = async () => {
+  const start = async (climb: Level) => {
     wakeSound();
     sounds.knock();
     music.current ??= playMusic();
@@ -138,11 +154,13 @@ export function Game() {
     setPhase("opening");
     setTrouble("");
     try {
-      const round = await post<OpenedRound>("/api/round");
+      const round = await post<OpenedRound>("/api/round", climb.id > 1 ? { level: climb.id, address: player.address } : {});
+      setLevel(climb);
+      setChosen(climb);
       setTicket(round.ticket);
       setPractice(round.openedTx === null);
       setWords(round.mood);
-      setWarmth(START_WARMTH);
+      setWarmth(climb.start);
       setTurns(0);
       setDraft("");
       setSaid("");
@@ -150,7 +168,7 @@ export function Game() {
       setTyping(false);
       setAttack(null);
       setEnded(null);
-      engine.current?.reset("playing");
+      engine.current?.reset("playing", climb);
       setPhase("yourTurn");
       void voice(round.mood);
     } catch (error) {
@@ -158,6 +176,18 @@ export function Game() {
       setPhase("title");
       engine.current?.reset("title");
     }
+  };
+
+  const claim = async (to: string) => {
+    const paid = await reveal(ticket, to);
+    if (paid?.settledTx && to.trim().toLowerCase() === player.address?.toLowerCase()) player.won();
+  };
+
+  const toLevels = () => {
+    speech.current?.abort();
+    setTrouble("");
+    setPhase("title");
+    engine.current?.reset("title");
   };
 
   const say = async (spoken?: string) => {
@@ -329,16 +359,19 @@ export function Game() {
         {quiet ? "Sound on" : "Sound off"}
       </button>
 
+      {(phase === "title" || over) && <PlayerCard player={player} />}
+
       {(phase === "title" || phase === "opening") && (
         <section className="title">
           <h1>Talk to the Yeti</h1>
-          <p>He&rsquo;s as big as a mountain and he won&rsquo;t let go of your treasure. Dodge his temper, find what he misses, and talk him round before sundown.</p>
-          <button type="button" className="go" onClick={start} disabled={phase === "opening" || ready !== "yes"}>
+          <p><span className="wide-only">He&rsquo;s as big as a mountain and he won&rsquo;t let go of your treasure. </span>Dodge his temper, find what he misses, and talk him round before sundown.</p>
+          <LevelPicker wins={wins} chosen={pick} choose={setChosen} connected={player.address !== null} />
+          <button type="button" className="go" onClick={() => void start(pick)} disabled={phase === "opening" || ready !== "yes"}>
             {phase === "opening" ? "Waking him…" : ready === "loading" ? "Building the mountain…" : "Wake him up"}
           </button>
           {ready === "no" && <p className="trouble" role="alert">This browser can&rsquo;t draw the mountain. Turn on graphics acceleration, or try another browser.</p>}
           {trouble && <p className="trouble" role="alert">{trouble}</p>}
-          <p className="small">Free, no wallet needed. Prizes are Sui testnet coins with no cash value. <a href="/about">How it works</a></p>
+          <p className="small">Free, and level 1 needs no wallet. Prizes are Sui testnet coins with no cash value. <a href="/about">How it works</a></p>
         </section>
       )}
 
@@ -346,10 +379,11 @@ export function Game() {
         <>
           <div className="dials">
             <p className="sun" data-low={seconds <= 20 || undefined}><span className="sr-only">Time until sundown: </span>{clockText(seconds)}</p>
-            <div className="melt" role="img" aria-label={`The ice is ${warmth}% melted. ${MAX_TURNS - turns} tries left.`}>
+            {level.id > 1 && <p className="level-name">{level.name}</p>}
+            <div className="melt" role="img" aria-label={`The ice is ${warmth}% melted. ${level.tries - turns} tries left.`}>
               <span className="melt-name">Ice melted</span>
               <span className="melt-bar"><i style={{ transform: `scaleX(${warmth / 100})` }} /></span>
-              <span className="tries">{Array.from({ length: MAX_TURNS }, (_, i) => <b key={i} data-used={i < turns || undefined} />)}</span>
+              <span className="tries">{Array.from({ length: level.tries }, (_, i) => <b key={i} data-used={i < turns || undefined} />)}</span>
             </div>
           </div>
           {attack && phase === "yourTurn" && !typing && !hearing && <p className="warn" key={attack} role="alert">{WARNINGS[attack]}</p>}
@@ -396,19 +430,29 @@ export function Game() {
           <h2 ref={endingTitle} tabIndex={-1}>{phase === "melted" ? "You melted him!" : "You're ice now."}</h2>
           {ended && <p>His weak spot: {ended.spot}</p>}
           {phase === "melted" && !practice && !ended && (
-            <form className="claim" onSubmit={(e) => { e.preventDefault(); void reveal(ticket, address); }}>
-              <label htmlFor="address">Where should the chest send your 0.01 testnet SUI?</label>
+            <form className="claim" onSubmit={(e) => { e.preventDefault(); void claim(address); }}>
+              {player.address ? (
+                <button type="button" className="go small-go" disabled={busy} onClick={() => void claim(player.address!)}>{busy ? "Opening the chest…" : `Send 0.01 testnet SUI to ${shortAddress(player.address)}`}</button>
+              ) : player.wallets.length > 0 && <WalletChoices player={player} />}
+              {!player.address && player.trouble && <p className="trouble" role="alert">{player.trouble}</p>}
+              <label htmlFor="address">{player.address ? "Or paste a different address" : player.wallets.length ? "Or paste an address for your 0.01 testnet SUI" : "Where should the chest send your 0.01 testnet SUI?"}</label>
               <input id="address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="0x…" autoComplete="off" spellCheck={false} />
-              <button type="submit" className="go small-go" disabled={busy || !address.trim()}>{busy ? "Opening the chest…" : "Open the chest"}</button>
+              <button type="submit" className={player.address ? "plain" : "go small-go"} disabled={busy || !address.trim()}>{busy ? "Opening the chest…" : "Open the chest"}</button>
             </form>
           )}
           {ended?.settledTx && (
             <p><a href={txLink(ended.settledTx)} target="_blank" rel="noreferrer">{phase === "melted" ? "See the payout on Sui" : "Check this round on Sui"}</a></p>
           )}
+          {phase === "melted" && ended?.settledTx && profile && profile.wins > 0 && (
+            <p><b>{profile.streak} {profile.streak === 1 ? "day" : "days"} in a row, {profile.wins} {profile.wins === 1 ? "win" : "wins"}.</b>{!harder && profile.next && ` ${profile.next.name} opens at ${profile.next.wins}.`}</p>
+          )}
           {phase === "melted" && practice && <p className="small">This was a practice round, so there was no payout.</p>}
           {trouble && <p className="trouble" role="alert">{trouble}</p>}
           <div className="ending-row">
-            <button type="button" className="go small-go" onClick={start}>{phase === "melted" ? "Freeze him again" : "Try him again"}</button>
+            <button type="button" className={phase === "melted" && !practice && !ended ? "plain" : "go small-go"} onClick={() => void start(phase === "melted" && harder ? harder : isOpen(level, wins) ? level : LEVELS[0])}>
+              {phase !== "melted" ? "Try him again" : harder ? `Climb to ${harder.name}` : "Freeze him again"}
+            </button>
+            {profile && profile.highest.id > 1 && <button type="button" className="plain" onClick={toLevels}>Levels</button>}
             <button type="button" className="plain" onClick={keepPicture}>Keep the picture</button>
           </div>
         </section>

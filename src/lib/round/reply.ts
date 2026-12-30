@@ -9,6 +9,11 @@ export interface OpenedRound {
   openedTx: string | null;
 }
 
+/** When each of a player's paid wins landed on Sui, in milliseconds. */
+export interface PlayerWins {
+  wins: number[];
+}
+
 export interface SaidLine {
   ticket: string;
   line: string;

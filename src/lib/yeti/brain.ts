@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import { FACES, MAX_GAIN_ON_WEAK_SPOT, MAX_TURNS, MELT_AT, type Score, type Verdict } from "./rules";
+import type { Level } from "./levels";
+import { FACES, MELT_AT, type Score, type Verdict } from "./rules";
 import { KEEPSAKES, type KeepsakeId } from "./keepsakes";
 import type { WeakSpot } from "./secrets";
 
@@ -53,11 +54,12 @@ export async function askLofi(input: {
   weakSpot: WeakSpot;
   history: Exchange[];
   score: Score;
+  level: Level;
   line: string;
   holding?: KeepsakeId;
   signal?: AbortSignal;
 }): Promise<Verdict> {
-  const { weakSpot, history, score, line, holding, signal } = input;
+  const { weakSpot, history, score, level, line, holding, signal } = input;
   const client = new Anthropic({ timeout: 15_000, maxRetries: 1 });
 
   const messages: Anthropic.MessageParam[] = [];
@@ -69,11 +71,11 @@ export async function askLofi(input: {
   });
   const needed = MELT_AT - score.warmth;
   const giveIn =
-    needed <= MAX_GAIN_ON_WEAK_SPOT
+    needed <= level.ceiling
       ? ` If this line touches your weak spot and you give it ${needed} or more, you melt: your reply must be you giving in and handing over the chest.`
       : "";
   const last =
-    score.turns + 1 >= MAX_TURNS
+    score.turns + 1 >= level.tries
       ? " This is the visitor's last line. If you don't reach 100 now, you stay frozen, so send them off with your best parting roast."
       : "";
   messages.push({ role: "user", content: heard(history.length === 0, line, holding) });

@@ -2,6 +2,7 @@ import { allow, visitor } from "@/lib/round/limit";
 import { problem, type SaidLine } from "@/lib/round/reply";
 import { returnTicket, seal, spendTicket, TicketError, unseal, type RoundState } from "@/lib/round/seal";
 import { askLofi } from "@/lib/yeti/brain";
+import { levelOf } from "@/lib/yeti/levels";
 import { applyVerdict, cleanLine, outcomeOf } from "@/lib/yeti/rules";
 import { isKeepsake } from "@/lib/yeti/keepsakes";
 import { weakSpotById } from "@/lib/yeti/secrets";
@@ -22,16 +23,17 @@ export async function POST(request: Request) {
     if (error instanceof TicketError) return problem(`${error.message} Start a new round.`, 409, false);
     throw error;
   }
-  if (outcomeOf(state.score) !== "talking") return problem("This round is already over.", 409, false);
+  const level = levelOf(state.level);
+  if (outcomeOf(state.score, level) !== "talking") return problem("This round is already over.", 409, false);
 
   const ticket = body!.ticket as string;
   if (!spendTicket(ticket)) return problem("Lofi already answered that one. Start a new round.", 409, false);
 
   try {
-    const verdict = await askLofi({ weakSpot: weakSpotById(state.weakSpotId), history: state.history, score: state.score, line, holding, signal: request.signal });
-    const score = applyVerdict(state.score, verdict);
+    const verdict = await askLofi({ weakSpot: weakSpotById(state.weakSpotId), history: state.history, score: state.score, level, line, holding, signal: request.signal });
+    const score = applyVerdict(state.score, verdict, level);
     const next: RoundState = { ...state, score, history: [...state.history, { player: line, holding, yeti: verdict.reply }] };
-    const outcome = outcomeOf(score);
+    const outcome = outcomeOf(score, level);
     return Response.json({
       ticket: seal(next),
       line,
