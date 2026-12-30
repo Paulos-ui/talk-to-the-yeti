@@ -10,6 +10,8 @@ I made it for CLAY Hackathon III, in the mini-game track. It runs in the browser
 
 **[Play it now at talk-to-the-yeti.vercel.app](https://talk-to-the-yeti.vercel.app)** (sound on, and Chrome if you want to use your voice)
 
+**[Watch the demo, 3:41](https://youtu.be/3qleDL3QRoE)**
+
 [A round, start to finish](#a-round-start-to-finish) | [Controls](#controls) | [How it's built](#how-its-built) | [Who decides if you win](#who-decides-if-you-win) | [The Sui contract](#the-sui-contract) | [Cheating him](#trying-to-cheat-him) | [Run it](#run-it) | [Known limits](#known-limits)
 
 ## A round, start to finish
