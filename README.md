@@ -6,7 +6,7 @@ A 3D boss fight you win by talking. Lofi the Yeti is as big as a mountain, froze
 
 You dodge while he slams the ground and drops icicles on you. In between, you dig something out of the snow that he might miss, carry it to where he can hear you, and tell him why you brought it. He listens, answers back, and thaws or freezes depending on what you said.
 
-I made it for CLAY Hackathon III, in the mini-game track. It runs in the browser, it's free, and you don't need a wallet to play. If you connect one, it becomes your player profile: it keeps your streak and opens four harder levels.
+I made it for CLAY Hackathon III, in the mini-game track. It runs in the browser, it's free, and you don't need a wallet to play. If you connect one, it becomes your player profile: it keeps your streak, opens four harder levels, puts you on the leaderboard, and Lofi remembers you.
 
 **[Play it now at talk-to-the-yeti.vercel.app](https://talk-to-the-yeti.vercel.app)** (sound on, and Chrome if you want to use your voice)
 
@@ -58,6 +58,10 @@ He also drops more icicles at a time, from six on the first level to ten on the 
 
 **There is no account and no database.** Every win already pays an address on Sui, so your profile is worked out from the chest's payouts each time you connect. You can use it from any device, and anyone can recount it. Connecting only shares your address. The game never asks your wallet for a signature or a payment, and the code that talks to wallets ([`wallet.ts`](src/lib/player/wallet.ts)) has no way to.
 
+**Lofi remembers you.** Come back with a wallet that has melted him before and he greets you by your record: "You again. You've melted me twice. I counted." He may tease you about it during the round, but it never changes how a line is scored. He knows your wins and your streak. He doesn't keep what you said.
+
+**The leaderboard** ranks the ten players with the most paid wins, with the longest streak breaking ties. It's counted from the same payouts, so nobody can send in a score.
+
 After a win you can send the prize to the connected wallet with one button, or paste any other address.
 
 ## Controls
@@ -102,10 +106,10 @@ flowchart TB
 | [`src/game`](src/game) | The world. `engine.ts` runs it, `lofi.ts` is his body and face, `ice.ts` the glacier, `valley.ts` the rules as plain numbers with no drawing in them |
 | [`src/components`](src/components) | Everything drawn on top of the world: his speech bubble, the timer, the thumb stick |
 | [`src/lib/yeti`](src/lib/yeti) | Who Lofi is, his soft spots, the five levels, and how a line is scored |
-| [`src/lib/player`](src/lib/player) | Finding Sui wallets in the browser, and working out a streak |
+| [`src/lib/player`](src/lib/player) | Finding Sui wallets in the browser, working out a streak, and ranking the leaderboard |
 | [`src/lib/round`](src/lib/round) | The sealed ticket, and limits on how often one visitor can call |
 | [`src/lib/sound`](src/lib/sound) | Sound effects and the lo-fi beat, both generated as they play |
-| [`src/app/api`](src/app/api) | Five routes: open a round, say a line, end a round, speak his reply, read a player's wins |
+| [`src/app/api`](src/app/api) | Six routes: open a round, say a line, end a round, speak his reply, read a player's wins, read the leaderboard |
 | [`move`](move) | The chest contract and its tests |
 
 **There are no model, texture or sound files in this repository.** Lofi, his fur, the mountains, the cake and the music all come out of code. His fur is about a thousand separate locks, each with its own ink outline. His mouth is a strip of 21 columns that bends into any expression and opens as he talks. The one asset the game loads is its typeface.
@@ -181,6 +185,8 @@ Playing the first level never asks for a wallet or an address until you've won. 
 
 ### Check it yourself
 
+When a round ends, press **Check this round was fair**. Your own browser asks Sui for the hash that was locked in when the round opened, hashes the soft spot you were just shown, and puts the two side by side. My server isn't involved in that check.
+
 The chest is live on Sui testnet, and this is a round it paid for.
 
 | What | On Sui testnet |
@@ -247,13 +253,13 @@ npm run check
 cd move && sui move test --build-env testnet
 ```
 
-There are 47 unit tests and 15 contract tests. The unit tests cover the scoring caps, edited and reused tickets, the levels (including that each can be won in three lines and never without his soft spot), streaks, which payouts count, the valley's rules (including that every buried object can be reached), how his voice is chosen and the picture's text. The contract tests cover swapped secrets, double payouts, late wins, the daily limit and an empty chest.
+There are 53 unit tests and 15 contract tests. The unit tests cover the scoring caps, edited and reused tickets, the levels (including that each can be won in three lines and never without his soft spot), streaks, which payouts count, the leaderboard's order, Lofi's memory, the fairness check, the valley's rules (including that every buried object can be reached), how his voice is chosen and the picture's text. The contract tests cover swapped secrets, double payouts, late wins, the daily limit and an empty chest.
 
 ## Known limits
 
 - Used tickets are remembered in memory. If the game runs on several servers at once, someone could replay an older ticket from the same round. The contract still pays each round only once.
 - The sundown timer runs in the browser, so a determined player can stop it. The tries are counted on the server.
-- The server doesn't ask you to prove that a connected address is yours, so someone could open the harder levels with another player's address. They'd gain a harder game. The prize goes to whatever address they give after winning.
+- The server doesn't ask you to prove that a connected address is yours, so someone could play with another player's address. They'd get a harder game and a greeting meant for someone else. The prize goes to whatever address they give after winning.
 - Wins only count if the chest paid them, so practice rounds and wins past the daily limit don't add to a streak. A new win can take a few seconds to show up in Sui's records.
 - The hints and soft spots are in this public repository. Reading it spoils the puzzle, though you still have to say something that moves him.
 - Wallets are found through the browser, so on a phone you connect by opening the game inside your wallet's own browser. Playing level 1 and pasting an address work anywhere.

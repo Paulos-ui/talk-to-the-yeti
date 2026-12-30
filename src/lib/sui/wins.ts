@@ -51,11 +51,16 @@ async function catchUp(packageId: string) {
   }
 }
 
-/** When this address was paid by the chest. Empty when no chest is connected. */
-export async function winsOf(address: string): Promise<number[]> {
+/** Every win the chest has paid. Empty when no chest is connected. */
+export async function allWins(): Promise<readonly Win[]> {
   const packageId = process.env.SUI_PACKAGE_ID;
   if (!packageId) return [];
   await (reading ??= catchUp(packageId).finally(() => { reading = null; }));
+  return known;
+}
+
+/** When this address was paid. */
+export async function winsOf(address: string): Promise<number[]> {
   const me = normalizeSuiAddress(address);
-  return known.filter((w) => w.winner === me).map((w) => w.at);
+  return (await allWins()).filter((w) => w.winner === me).map((w) => w.at);
 }

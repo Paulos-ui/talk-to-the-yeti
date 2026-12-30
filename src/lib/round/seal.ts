@@ -1,5 +1,6 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import type { Exchange } from "@/lib/yeti/brain";
+import type { Known } from "@/lib/yeti/memory";
 import type { Score } from "@/lib/yeti/rules";
 
 /**
@@ -13,6 +14,8 @@ export interface RoundState {
   openedAt: number;
   /** Which climb this is. Missing means the first. */
   level?: number;
+  /** Set when he has met this player before. */
+  known?: Known;
   score: Score;
   history: Exchange[];
   /** True once Sui has accepted the hash of the weak spot. */

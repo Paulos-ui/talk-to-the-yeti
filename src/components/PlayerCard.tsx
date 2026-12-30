@@ -6,7 +6,7 @@ import type { Player } from "@/lib/player/usePlayer";
 import type { Wallet } from "@/lib/player/wallet";
 
 export const shortAddress = (address: string) => `${address.slice(0, 6)}…${address.slice(-4)}`;
-const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+export const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** One button per Sui wallet in this browser. */
 export function WalletChoices({ player }: { player: Player }) {

@@ -13,8 +13,10 @@ import { canListen, listen } from "@/lib/voice/ears";
 import { KEEPSAKES, type KeepsakeId } from "@/lib/yeti/keepsakes";
 import { isOpen, LEVELS, type Level } from "@/lib/yeti/levels";
 import { MAX_LINE_LENGTH } from "@/lib/yeti/rules";
+import { Leaderboard } from "./Leaderboard";
 import { LevelPicker } from "./LevelPicker";
 import { PlayerCard, shortAddress, WalletChoices } from "./PlayerCard";
+import { RoundProof } from "./RoundProof";
 import { Stick } from "./Stick";
 
 type Phase = "title" | "opening" | "yourTurn" | "hisTurn" | "melted" | "frozen";
@@ -52,6 +54,7 @@ export function Game() {
   const [phase, setPhase] = useState<Phase>("title");
   const [ready, setReady] = useState<"loading" | "yes" | "no">("loading");
   const [ticket, setTicket] = useState("");
+  const [openedTx, setOpenedTx] = useState<string | null>(null);
   const [practice, setPractice] = useState(false);
   const [words, setWords] = useState("");
   const [warmth, setWarmth] = useState(LEVELS[0].start);
@@ -154,10 +157,11 @@ export function Game() {
     setPhase("opening");
     setTrouble("");
     try {
-      const round = await post<OpenedRound>("/api/round", climb.id > 1 ? { level: climb.id, address: player.address } : {});
+      const round = await post<OpenedRound>("/api/round", player.address ? { level: climb.id, address: player.address } : {});
       setLevel(climb);
       setChosen(climb);
       setTicket(round.ticket);
+      setOpenedTx(round.openedTx);
       setPractice(round.openedTx === null);
       setWords(round.mood);
       setWarmth(climb.start);
@@ -365,10 +369,13 @@ export function Game() {
         <section className="title">
           <h1>Talk to the Yeti</h1>
           <p><span className="wide-only">He&rsquo;s as big as a mountain and he won&rsquo;t let go of your treasure. </span>Dodge his temper, find what he misses, and talk him round before sundown.</p>
-          <LevelPicker wins={wins} chosen={pick} choose={setChosen} connected={player.address !== null} />
+          <LevelPicker wins={wins} counted={player.wins !== null} chosen={pick} choose={setChosen} connected={player.address !== null} />
+          <div className="title-row">
           <button type="button" className="go" onClick={() => void start(pick)} disabled={phase === "opening" || ready !== "yes"}>
             {phase === "opening" ? "Waking him…" : ready === "loading" ? "Building the mountain…" : "Wake him up"}
           </button>
+          <Leaderboard me={player.address} />
+          </div>
           {ready === "no" && <p className="trouble" role="alert">This browser can&rsquo;t draw the mountain. Turn on graphics acceleration, or try another browser.</p>}
           {trouble && <p className="trouble" role="alert">{trouble}</p>}
           <p className="small">Free, and level 1 needs no wallet. Prizes are Sui testnet coins with no cash value. <a href="/about">How it works</a></p>
@@ -441,8 +448,9 @@ export function Game() {
             </form>
           )}
           {ended?.settledTx && (
-            <p><a href={txLink(ended.settledTx)} target="_blank" rel="noreferrer">{phase === "melted" ? "See the payout on Sui" : "Check this round on Sui"}</a></p>
+            <p><a href={txLink(ended.settledTx)} target="_blank" rel="noreferrer">{phase === "melted" ? "See the payout on Sui" : "See this round on Sui"}</a></p>
           )}
+          {ended && openedTx && <RoundProof key={openedTx} openedTx={openedTx} link={txLink(openedTx)} salt={ended.salt} spot={ended.spot} />}
           {phase === "melted" && ended?.settledTx && profile && profile.wins > 0 && (
             <p><b>{profile.streak} {profile.streak === 1 ? "day" : "days"} in a row, {profile.wins} {profile.wins === 1 ? "win" : "wins"}.</b>{!harder && profile.next && ` ${profile.next.name} opens at ${profile.next.wins}.`}</p>
           )}

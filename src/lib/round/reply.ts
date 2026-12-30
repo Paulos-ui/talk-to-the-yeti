@@ -1,3 +1,4 @@
+import type { Standing } from "@/lib/player/board";
 import type { Face, Outcome } from "@/lib/yeti/rules";
 
 /** What the browser and server say to each other. */
@@ -12,6 +13,10 @@ export interface OpenedRound {
 /** When each of a player's paid wins landed on Sui, in milliseconds. */
 export interface PlayerWins {
   wins: number[];
+}
+
+export interface Board {
+  top: Standing[];
 }
 
 export interface SaidLine {

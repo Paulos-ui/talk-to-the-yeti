@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Level } from "./levels";
 import { FACES, MELT_AT, type Score, type Verdict } from "./rules";
 import { KEEPSAKES, type KeepsakeId } from "./keepsakes";
+import { greeting, reminder, type Known } from "./memory";
 import type { WeakSpot } from "./secrets";
 
 const MODEL = "claude-haiku-5-5";
@@ -55,16 +56,17 @@ export async function askLofi(input: {
   history: Exchange[];
   score: Score;
   level: Level;
+  known?: Known;
   line: string;
   holding?: KeepsakeId;
   signal?: AbortSignal;
 }): Promise<Verdict> {
-  const { weakSpot, history, score, level, line, holding, signal } = input;
+  const { weakSpot, history, score, level, known, line, holding, signal } = input;
   const client = new Anthropic({ timeout: 15_000, maxRetries: 1 });
 
   const messages: Anthropic.MessageParam[] = [];
   const heard = (first: boolean, text: string, thing?: KeepsakeId) =>
-    `${first ? `(You just said: "${weakSpot.mood}")\n\n` : ""}${thing ? `(The visitor is holding up ${KEEPSAKES[thing]}.)\n\n` : ""}${text}`;
+    `${first ? `(You just said: "${known ? greeting(known) : ""}${weakSpot.mood}")\n\n` : ""}${thing ? `(The visitor is holding up ${KEEPSAKES[thing]}.)\n\n` : ""}${text}`;
   history.forEach((turn, i) => {
     messages.push({ role: "user", content: heard(i === 0, turn.player, turn.holding) });
     messages.push({ role: "assistant", content: turn.yeti });
@@ -84,7 +86,7 @@ export async function askLofi(input: {
     {
       model: MODEL,
       max_tokens: 2000,
-      system: `${CHARACTER}\n\nYour weak spot this round: ${weakSpot.spot}\nHow thawed you are now: ${score.warmth} out of 100.${giveIn}${last}`,
+      system: `${CHARACTER}\n\nYour weak spot this round: ${weakSpot.spot}\nHow thawed you are now: ${score.warmth} out of 100.${giveIn}${last}${known ? reminder(known) : ""}`,
       messages,
       output_config: { effort: "low", format: zodOutputFormat(VerdictSchema) },
     },

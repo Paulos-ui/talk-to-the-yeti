@@ -30,7 +30,7 @@ export async function POST(request: Request) {
   if (!spendTicket(ticket)) return problem("Lofi already answered that one. Start a new round.", 409, false);
 
   try {
-    const verdict = await askLofi({ weakSpot: weakSpotById(state.weakSpotId), history: state.history, score: state.score, level, line, holding, signal: request.signal });
+    const verdict = await askLofi({ weakSpot: weakSpotById(state.weakSpotId), history: state.history, score: state.score, level, known: state.known, line, holding, signal: request.signal });
     const score = applyVerdict(state.score, verdict, level);
     const next: RoundState = { ...state, score, history: [...state.history, { player: line, holding, yeti: verdict.reply }] };
     const outcome = outcomeOf(score, level);

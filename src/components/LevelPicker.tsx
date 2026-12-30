@@ -3,7 +3,7 @@ import { isOpen, LEVELS, type Level } from "@/lib/yeti/levels";
 const Lock = () => <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M5 9h10v8H5zM7 9V6a3 3 0 0 1 6 0v3" /></svg>;
 
 /** The path up the mountain. Locked climbs show what they need. */
-export function LevelPicker({ wins, chosen, choose, connected }: { wins: number; chosen: Level; choose: (level: Level) => void; connected: boolean }) {
+export function LevelPicker({ wins, counted, chosen, choose, connected }: { wins: number; counted: boolean; chosen: Level; choose: (level: Level) => void; connected: boolean }) {
   const next = LEVELS.find((level) => !isOpen(level, wins));
   return (
     <fieldset className="levels">
@@ -22,7 +22,7 @@ export function LevelPicker({ wins, chosen, choose, connected }: { wins: number;
       </div>
       <p>
         <b>{chosen.name}</b>: {chosen.seconds} seconds, {chosen.tries} tries.
-        {!connected ? " Connect a wallet to open harder levels." : next && ` ${next.name} opens at ${next.wins} ${next.wins === 1 ? "win" : "wins"}.`}
+        {!connected ? " Connect a wallet to open harder levels." : counted && next && ` ${next.name} opens at ${next.wins} ${next.wins === 1 ? "win" : "wins"}.`}
       </p>
     </fieldset>
   );
